@@ -1,0 +1,22 @@
+// Run with Node.js 18+: node test_analysis.cjs
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const html = fs.readFileSync(require('node:path').join(__dirname,'index.html'),'utf8');
+const core = html.match(/<script id="analysis-core">([\s\S]*?)<\/script>/)[1];
+const ctx = vm.createContext({});
+vm.runInContext(core,ctx);
+const run = code=>JSON.parse(JSON.stringify(vm.runInContext(code,ctx)));
+assert.deepEqual(run(`parseSpectrum('x,y\\n3,0\\n1,0\\n2,2')`),[[1,0],[2,2],[3,0]]);
+assert.deepEqual(run(`parseSpectrum('3 0\\n1 0\\n2 2')`),[[1,0],[2,2],[3,0]]);
+assert.deepEqual(run(`parseSpectrum('x\\ty\\n3\\t0\\n1\\t0\\n2\\t2')`),[[1,0],[2,2],[3,0]]);
+assert.deepEqual(run(`parseSpectrum('x;y\\n3;0\\n1;0\\n2;2')`),[[1,0],[2,2],[3,0]]);
+for(const txt of ['x,y\n1,2\n1,3\n2,0','x,y\n1,2\n2,NaN\n3,0','x,y\n1,2\n2,\n3,0'])assert.throws(()=>run(`parseSpectrum(${JSON.stringify(txt)})`));
+assert.deepEqual(run(`analyzeSpectrum([[0,0],[1,3],[2,1],[3,2],[4,0]],.5,false).peaks.map(p=>[p.x,p.prominence])`),[[1,3],[3,1]]);
+assert.deepEqual(run(`analyzeSpectrum([[0,0],[1,2],[2,2],[3,0]],1,false).peaks.map(p=>p.x)`),[1]);
+assert.deepEqual(run(`analyzeSpectrum([[0,2],[1,4],[2,2]],.5,true).y`),[0,1,0]);
+assert.throws(()=>run(`analyzeSpectrum([[0,2],[1,2],[2,2]],.5,true)`));
+assert.equal(run(`analyzeSpectrum([[0,1],[1,2],[2,3]],.1,false).peaks.length`),0);
+assert.equal(run(`analyzeSpectrum(example('uvvis')[0].points,.05,false).maxX`),446);
+assert.equal(run(`analyzeSpectrum(example('pxrd')[0].points,50,false).peaks.length`),4);
+console.log('All 14 analysis checks passed.');
