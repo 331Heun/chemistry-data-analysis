@@ -1,25 +1,56 @@
 # Chemistry Data Analysis
 
-A small open-source toolkit for plotting and exploring experimental chemistry spectra, particularly UV-Vis and powder X-ray diffraction (PXRD) data exported from instruments. The project is in early development.
+A small open-source browser and Python toolkit for experimental chemistry. Version 0.2.0 adds thermogravimetric analysis, solution and reaction calculations, and stacked PXRD traces.
 
-## Browser app
+**[Open the browser app](https://331heun.github.io/chemistry-data-analysis/)**, or open `index.html` locally in a modern browser. No external JavaScript dependencies, accounts or data uploads are required. The app processes files in memory on the user's device.
 
-Open `index.html` in a modern web browser, or use the GitHub Pages site after it is enabled for this repository. No Python installation or external JavaScript dependencies are needed for the browser version.
+## UV-Vis and PXRD
 
-![Browser app showing synthetic UV-Vis spectra](chemistry-analyzer-preview.png)
+- Import up to eight two-column CSV, TXT, TSV or XY files of one measurement type.
+- Compare spectra, normalize to 0–1, adjust peak prominence, and mark peaks.
+- For PXRD, set a nonnegative vertical offset per trace; zero gives an overlay. The offset is applied only to drawing coordinates, including markers, not to the peak analysis or exported numeric peak data.
+- Export a 2400 × 1440 PNG, vector SVG or peak CSV.
 
-1. Choose UV-Vis or PXRD.
-2. Load the synthetic example or select up to eight two-column CSV, TXT, TSV or XY files from the same measurement type.
-3. Set the peak-prominence threshold and optionally normalize each spectrum to 0–1. Click **Analyze spectra** after changing settings.
-4. Compare spectra, inspect peak positions and export a PNG (2400 × 1440 pixels), vector SVG or peak CSV.
+![Synthetic PXRD example with vertical offsets](preview-pxrd.png)
 
-Files are processed locally in the browser; the app itself does not upload files or send analytics. Each input must have 3–100,000 unique x values, two numeric columns, an optional simple header, and decimal points rather than decimal commas. Comma, tab, semicolon and whitespace separators are supported. Maximum file size is 8 MB. Instrument metadata blocks and proprietary binary formats must be removed or converted first.
+Use **Load synthetic example** to explore the controls. Switching the measurement type clears previously loaded spectra to prevent accidental relabeling. A peak is a local maximum excluding endpoints; prominence is measured relative to the higher of the surrounding minima bounded by higher peaks or endpoints. The reported maximum is the first maximum of the first trace, not a fitted peak.
 
-The reported maximum position is the first maximum of the first loaded spectrum, not necessarily a fitted peak. Peak prominence is calculated relative to the higher of the two surrounding minima, bounded by higher peaks or the spectrum endpoints. Flat-topped local maxima use the middle sample (rounded down). Endpoints are not treated as peaks. The threshold uses raw or normalized signal units according to the setting. All example data and screenshots are synthetic, not experimental results.
+## TGA
+
+Select the TGA tab and import temperature (°C) versus remaining mass, or load the built-in synthetic example. A standalone sample is provided as `example_tga.csv` (synthetic, in mass percent). Select the correct mass unit before interpreting results.
+
+- **Mass (%)**: use supplied percent values unchanged.
+- **Mass (mg)**: convert each point to 100 × mass / first recorded mass.
+- Report initial and final recorded remaining mass, total loss and interval loss in percentage points (pp). For example, 100% to 70% gives a loss of 30 pp. If the first supplied percentage is not 100%, losses are differences of supplied percentages, not percentages relative to that initial value.
+- T5 and T10 are the first downward crossings 5 and 10 percentage points below the first recorded mass, respectively. Crossings and interval endpoints use linear interpolation between measured samples. No extrapolation; missing crossings and out-of-range intervals display N/A and export as blank cells.
+- Compare up to eight traces; export PNG, SVG and summary CSV.
+
+![Synthetic TGA example](preview-tga.png)
+
+Use a single heating segment with unique temperatures. Data are sorted by temperature. Do not combine heating/cooling cycles or time-series with duplicate temperatures. The final recorded value is not necessarily the fully decomposed residue; T5/T10 are operational thresholds, not fitted decomposition onset temperatures. The app does not perform DTG, buoyancy correction or kinetic modeling.
+
+## Chemistry calculators
+
+| Calculator | Inputs and result |
+|---|---|
+| Prepare a solution | concentration (mM), final volume (mL), molar mass (g/mol), purity (%); required mass (mg) |
+| Calculate concentration | mass (mg), final volume (mL), molar mass, purity; concentration (mM) |
+| Dilute a stock solution | stock and target (mM), final volume (mL); aliquot (µL) and nominal solvent volume |
+| Reagent equivalents | reference amount (µmol), equivalents, molar mass, purity; amount (µmol) and mass (mg) |
+| Stock aliquot | required amount (µmol), stock concentration (mM); volume (µL) |
+| Isolated reaction yield | product mass, molar mass, limiting reagent (µmol), product/reagent molar ratio and purity; yield (%) |
+
+![Calculator interface with illustrative values](preview-calculators.png)
+
+Purity means mass fraction of the intended compound. Use the actual formula weight including hydration, solvation and counterions as appropriate. For dilution, make up to the final volume; nominal solvent volume is the arithmetic difference and assumes additive volumes. A yield above 100% is flagged for review rather than silently clipped. The calculations do not model equilibrium, activity or volume contraction.
+
+## Browser inputs and limitations
+
+Use exactly two numeric columns, optional simple header, decimal points (not decimal commas), 3–100,000 unique x values and at most 8 MB per file. Comma, tab, semicolon and whitespace separators are accepted. Convert proprietary formats and remove instrument metadata blocks first. All included data and screenshots are synthetic or illustrative, not experimental results. Peak detection does not correct baselines, fit peaks, identify crystal phases or assign NMR signals. Check output against instrument data and independent calculations before scientific use.
 
 ## Tests
 
-Run `node test_analysis.cjs` with Node.js 18 or later to check parsing, peak detection, plateau handling, normalization, malformed inputs and synthetic examples. No npm dependencies are needed. Browser smoke checks were performed in Chromium for the two demo modes, file import, normalization, invalid data and all three export formats.
+Run `node test_analysis.cjs` with Node.js 18 or later. The suite contains 40 checks (14 existing and 26 new) covering parsing, peak detection, normalization, calculations, dilution errors, purity, offset validation and TGA interpolation and mass loss. Chromium smoke checks used the HTML loaded into a test page, covering demo modes, PXRD offset invariance of the peak table, file import, all six graph/table export buttons, calculator validation and mobile layout. Real instrument datasets have not yet been validated. The Python CLI remains unchanged in this release.
 
 ## Python command-line tool
 
@@ -61,10 +92,10 @@ Use comma-separated files with exactly two numeric columns and a header row. UV-
 
 ## Development plans
 
-- Test against diverse instrument exports and real, shareable measurements.
-- Extend file-format support and add NMR/TGA tools.
-- Improve accessibility and add additional regression tests.
-- Collect feedback from actual users; issues and pull requests are welcome.
+- Validate against shareable experimental measurements and independent software.
+- Add NMR analysis and further instrument-format support.
+- Consider DTG and additional accessibility improvements.
+- Collect genuine feedback and bug reports through GitHub Issues.
 
 ## License
 
