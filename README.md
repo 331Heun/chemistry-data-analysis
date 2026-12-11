@@ -1,19 +1,25 @@
 # Chemistry Data Analysis
 
-A small open-source browser and Python toolkit for experimental chemistry. Version 0.2.0 adds thermogravimetric analysis, solution and reaction calculations, and stacked PXRD traces.
+A small open-source browser and Python toolkit for experimental chemistry. Version 0.3.0 adds processed 1D NMR visualization, DTG, and calculators for DOSY radius, MOF reagent planning, molar absorptivity and d-spacing.
 
 **[Open the browser app](https://331heun.github.io/chemistry-data-analysis/)**, or open `index.html` locally in a modern browser. No external JavaScript dependencies, accounts or data uploads are required. The app processes files in memory on the user's device.
 
-## UV-Vis and PXRD
+## UV-Vis, PXRD and NMR
 
 - Import up to eight two-column CSV, TXT, TSV or XY files of one measurement type.
 - Compare spectra, normalize to 0–1, adjust peak prominence, and mark peaks.
-- For PXRD, set a nonnegative vertical offset per trace; zero gives an overlay. The offset is applied only to drawing coordinates, including markers, not to the peak analysis or exported numeric peak data.
+- For PXRD or NMR, set a nonnegative vertical offset per trace; zero gives an overlay. The offset is applied only to drawing coordinates, including markers, not to the peak analysis or exported numeric peak data.
 - Export a 2400 × 1440 PNG, vector SVG or peak CSV.
 
 ![Synthetic PXRD example with vertical offsets](preview-pxrd.png)
 
 Use **Load synthetic example** to explore the controls. Switching the measurement type clears previously loaded spectra to prevent accidental relabeling. A peak is a local maximum excluding endpoints; prominence is measured relative to the higher of the surrounding minima bounded by higher peaks or endpoints. The reported maximum is the first maximum of the first trace, not a fitted peak.
+
+## Processed 1D NMR
+
+Select **NMR** in the spectrum tab. Import chemical shift (ppm) and intensity (arbitrary units) as two columns, or load the synthetic example. Up to eight traces can be overlaid or offset vertically. The x axis decreases from left to right, as is conventional for NMR; peak CSV retains numeric chemical shifts. Peak finding detects positive local maxima, not multiplets or assignments. This is for processed, phased spectra only; no FID processing, Fourier transform, integration, baseline correction, referencing or DOSY fitting is provided.
+
+![Synthetic NMR example](preview-nmr.png)
 
 ## TGA
 
@@ -27,7 +33,13 @@ Select the TGA tab and import temperature (°C) versus remaining mass, or load t
 
 ![Synthetic TGA example](preview-tga.png)
 
-Use a single heating segment with unique temperatures. Data are sorted by temperature. Do not combine heating/cooling cycles or time-series with duplicate temperatures. The final recorded value is not necessarily the fully decomposed residue; T5/T10 are operational thresholds, not fitted decomposition onset temperatures. The app does not perform DTG, buoyancy correction or kinetic modeling.
+Use a single heating segment with unique temperatures. Data are sorted by temperature. Do not combine heating/cooling cycles or time-series with duplicate temperatures. The final recorded value is not necessarily the fully decomposed residue; T5/T10 are operational thresholds, not fitted decomposition onset temperatures. The app does not perform buoyancy correction or kinetic modeling.
+
+## DTG
+
+TGA analysis also draws the negative mass derivative, −dm/dT, in percentage points per °C. Positive values indicate loss. Interior points use a three-point derivative accounting for unequal temperature spacing; endpoints use one-sided first differences. DTG is unsmoothed and can amplify noise. No kinetic parameters or decomposition assignments are inferred. Export SVG or a CSV of every derivative point.
+
+![Synthetic TGA and DTG example](preview-dtg.png)
 
 ## Chemistry calculators
 
@@ -39,10 +51,16 @@ Use a single heating segment with unique temperatures. Data are sorted by temper
 | Reagent equivalents | reference amount (µmol), equivalents, molar mass, purity; amount (µmol) and mass (mg) |
 | Stock aliquot | required amount (µmol), stock concentration (mM); volume (µL) |
 | Isolated reaction yield | product mass, molar mass, limiting reagent (µmol), product/reagent molar ratio and purity; yield (%) |
+| DOSY radius | D (m²/s), T (K), dynamic viscosity (mPa·s); radius and diameter (nm) from Stokes–Einstein |
+| Molar absorptivity | absorbance, path length (cm), concentration (mM); ε (L mol⁻¹ cm⁻¹) |
+| PXRD d-spacing | measured 2θ (degrees) and radiation wavelength (Å); first-order d-spacing (Å) |
+| MOF reagent planning | ligand amount (µmol), precursor and modulator equivalents, molar masses and purities; required amounts and masses |
 
 ![Calculator interface with illustrative values](preview-calculators.png)
 
 Purity means mass fraction of the intended compound. Use the actual formula weight including hydration, solvation and counterions as appropriate. For dilution, make up to the final volume; nominal solvent volume is the arithmetic difference and assumes additive volumes. A yield above 100% is flagged for review rather than silently clipped. The calculations do not model equilibrium, activity or volume contraction.
+
+DOSY uses r = kBT/(6πηD), with kB = 1.380649 × 10⁻²³ J/K. Enter solvent viscosity at the measurement temperature, not kinematic viscosity. The result is an equivalent hydrodynamic radius under the dilute spherical-particle approximation, not a direct cage size. Beer–Lambert uses ε = A/(lc), with concentration converted from mM to M. Bragg spacing uses d = λ/(2 sin θ) with θ equal to half the entered 2θ. MOF reagent planning calculates masses relative to ligand molecules; it does not predict framework composition or prescribe reaction conditions.
 
 ## Browser inputs and limitations
 
@@ -50,7 +68,7 @@ Use exactly two numeric columns, optional simple header, decimal points (not dec
 
 ## Tests
 
-Run `node test_analysis.cjs` with Node.js 18 or later. The suite contains 40 checks (14 existing and 26 new) covering parsing, peak detection, normalization, calculations, dilution errors, purity, offset validation and TGA interpolation and mass loss. Chromium smoke checks used the HTML loaded into a test page, covering demo modes, PXRD offset invariance of the peak table, file import, all six graph/table export buttons, calculator validation and mobile layout. Real instrument datasets have not yet been validated. The Python CLI remains unchanged in this release.
+Run `node test_analysis.cjs` with Node.js 18 or later. The suite contains 65 checks (40 previous and 25 new) covering parsing, peak detection, normalization, calculations, dilution errors, purity, offset validation and TGA interpolation and mass loss. For v0.3.0, Chromium smoke checks loaded the HTML into a test page and covered NMR example peaks and reversed ppm axis, NMR CSV export, DTG rendering and CSV export, calculator outputs and invalid input. Direct file navigation was blocked by the test environment; live deployment has not been tested for this version. Real instrument datasets have not yet been validated. The Python CLI remains unchanged in this release.
 
 ## Python command-line tool
 
@@ -93,9 +111,13 @@ Use comma-separated files with exactly two numeric columns and a header row. UV-
 ## Development plans
 
 - Validate against shareable experimental measurements and independent software.
-- Add NMR analysis and further instrument-format support.
-- Consider DTG and additional accessibility improvements.
+- Consider raw NMR data processing and additional instrument-format support.
+- Consider smoothing options and additional accessibility improvements.
 - Collect genuine feedback and bug reports through GitHub Issues.
+
+## Contributing and validation
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for a reproducible bug report and [VALIDATION.md](VALIDATION.md) for reference calculations and a practical validation checklist. Report issues via [GitHub Issues](https://github.com/331Heun/chemistry-data-analysis/issues). Do not share unpublished research data without permission. Run `node test_analysis.cjs` before submitting changes.
 
 ## License
 
